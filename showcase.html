@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | AI Capability Showcase</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+            color: #ededed;
+            margin: 0;
+            padding: 0;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+        .accent-gradient {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 49%, #f472b6 100%);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const CAPABILITIES = [
+            {
+                id: 'architecture',
+                title: 'Systems Architecture',
+                description: 'Designing scalable, decoupled systems using DOP and Functional Reactive principles.',
+                color: '#6366f1',
+                metrics: { accuracy: 98, speed: 92, complexity: 88 }
+            },
+            {
+                id: 'creative-writing',
+                title: 'UX Crafting',
+                description: 'Crafting high-resonance microcopy, labels, and interactive flows for humans.',
+                color: '#a855f7',
+                metrics: { accuracy: 95, speed: 98, complexity: 94 }
+            },
+            {
+                id: 'debugging',
+                title: 'Root-Cause Analysis',
+                description: 'Systematic bug hunting, stack-trace tracing, and performance profiling.',
+                color: '#f43f5e',
+                metrics: { accuracy: 99, speed: 85, complexity: 97 }
+            },
+            {
+                id: 'optimization',
+                title: 'Refactor/Cleanse',
+                description: 'Removing technical debt, simplifying logic, and improving readability.',
+                color: '#fbbf24',
+                metrics: { accuracy: 94, speed: 95, complexity: 89 }
+            }
+        ];
+
+        function MetricCard({ label, value, color }) {
+            return (
+                <div className="glass p-4 rounded-xl">
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">{label}</p>
+                    <div className="flex items-end gap-2">
+                        <span className={`text-2xl font-bold ${color}`}>{value}%</span>
+                        <div style={{ 
+                            width: '100px', 
+                            height: '4px', 
+                            backgroundColor: color + '30',
+                            borderRadius: '4px',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{ 
+                                width: `${value}%`,
+                                height: '100%',
+                                backgroundColor: color,
+                                animation: `grow 1s ease-out infinite`
+                            }} />
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('architecture');
+            const [searchQuery, setSearchQuery] = useState('');
+            
+            useEffect(() => {
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const activeCapability = CAPABILITIES.find(c => c.id === activeTab) || CAPABILITIES[0];
+
+            const filteredCapabilities = CAPABILITIES.filter(c => 
+                c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                c.description.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Navigation */}
+                    <nav className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-md px-6 py-4">
+                        <div className="max-w-7xl mx-auto flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                                <div className="w-8 h-8 accent-gradient rounded-lg flex items-center justify-center">
+                                    <span className="font-bold text-white text-sm">N</span>
+                                </div>
+                                <span className="font-bold text-xl tracking-tight text-white">NEXUS.</span>
+                            </div>
+                            <div className="hidden md:flex gap-6">
+                                <a href="#" className="text-xs text-gray-400 hover:text-white transition-colors">CAPABILITIES</a>
+                                <a href="#" className="text-xs text-gray-400 hover:text-white transition-colors">PERFORMANCE</a>
+                            </div>
+                        </div>
+                    </nav>
+
+                    {/* Main Content */}
+                    <main className="flex-1 container mx-auto px-6 py-8 max-w-7xl">
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            {/* Sidebar */}
+                            <div className="lg:col-span-4 space-y-4">
+                                {/* Search */}
+                                <div className="glass p-4">
+                                    <input 
+                                        type="text" 
+                                        placeholder="Search capabilities..." 
+                                        className="w-full bg-transparent border-none text-xs focus:ring-0 placeholder-gray-500 outline-none"
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        style={{ fontSize: '12px' }}
+                                    />
+                                </div>
+
+                                {/* List */}
+                                <div className="space-y-2 h-[400px] overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                                    {filteredCapabilities.map((cap) => (
+                                        <button 
+                                            key={cap.id}
+                                            onClick={() => setActiveTab(cap.id)}
+                                            className={`w-full text-left p-4 rounded-xl transition-all border ${
+                                                activeTab === cap.id 
+                                                ? 'bg-white/10 border-white/20' 
+                                                : 'bg-transparent border-transparent hover:bg-white/5'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className={`text-sm font-semibold ${activeTab === cap.id ? 'text-white' : 'text-gray-400'}`}>
+                                                    {cap.title}
+                                                </span>
+                                                <span className={`text-[9px] px-2 py-1 rounded-full border ${
+                                                    activeTab === cap.id 
+                                                    ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' 
+                                                    : 'border-gray-700 text-gray-600'
+                                                }`}>
+                                                    {activeTab === cap.id ? 'ACTIVE' : 'IDLE'}
+                                                </span>
+                                            </div>
+                                            <p className={`text-xs ${activeTab === cap.id ? 'text-gray-300' : 'text-gray-500 line-clamp-2'}`}>
+                                                {cap.description}
+                                            </p>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Detail View */}
+                            <div className="lg:col-span-8">
+                                <div 
+                                    key={activeTab}
+                                    className="glass p-6 h-full"
+                                >
+                                        <div className="flex items-center gap-4 mb-6">
+                                            <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: activeCapability.color + '20', border: `1px solid ${activeCapability.color}` }}>
+                                                <div className={`w-8 h-8 rounded-lg`} style={{ background: `linear-gradient(135deg, ${activeCapability.color} 0%, #000 100%)` }} />
+                                            </div>
+                                            <div>
+                                                <h2 className="text-2xl font-bold" style={{ color: activeCapability.color }}>{activeCapability.title}</h2>
+                                                <p className="text-xs text-gray-500">Primary Capability Module</p>
+                                            </div>
+                                        </div>
+
+                                        <p className="text-base mb-8 leading-relaxed text-gray-300" style={{ maxWidth: '60ch' }}>
+                                            {activeCapability.description}
+                                        </p>
+
+                                        {/* Metrics */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                            <MetricCard label="Intelligence" value={activeCapability.metrics.accuracy} color={activeCapability.color} />
+                                            <MetricCard label="Speed" value={activeCapability.metrics.speed} color={activeCapability.color} />
+                                            <MetricCard label="Complexity" value={activeCapability.metrics.complexity} color={activeCapability.color} />
+                                        </div>
+
+                                        {/* Terminal Preview */}
+                                        <div className="mt-auto pt-6 border-t border-white/10">
+                                            <div className="flex items-center justify-between mb-3">
+                                                <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">System Output Preview</h3>
+                                                <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                                            </div>
+                                            <pre className="bg-black/30 p-4 rounded-lg text-xs font-mono text-gray-300 border border-white/5 overflow-x-auto">
+                                                <code>{`// ${activeCapability.title} Module Initialized\n`}</code>
+                                                <span style={{ color: activeCapability.color }}>{`=> Booting engine...`}</span><br/>
+                                                {`=> Status: Operational`}
+                                            </pre>
+                                        </div>
+                            </div>
+                        </div>
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="border-t border-white/10 py-4 mt-auto">
+                        <p className="text-center text-xs text-gray-600 tracking-widest uppercase">
+                            AI Capabilities Dashboard v1.0
+                        </p>
+                    </footer>
+                </div>
+            );
+        }
+
+        function handleScroll() {
+            // Placeholder for scroll handling
+        }
+
+        const container = document.getElementById('root');
+        if (container) {
+            const root = ReactDOM.createRoot(container);
+            root.render(<App />);
+        } else {
+            console.error('Root element not found!');
+        }
+    </script>
+</body>
+</html>

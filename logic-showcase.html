@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | Logic Pattern Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #ededed;
+            margin: 0;
+            padding: 0;
+        }
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        const PATTERNS = ['▓', '░', '◉', '●', '◆', '▲'];
+
+        function App() {
+            const [config, setConfig] = useState({
+                density: 51,
+                rotationSpeed: 30,
+            });
+            
+            const [activeCell, setActiveCell] = useState(null);
+
+            useEffect(() => {
+                 window.addEventListener('resize', handleResize);
+                 return () => window.removeEventListener('resize', handleResize);
+            }, []);
+
+            const containerWidth = document.querySelector('.grid-pattern').clientWidth || 592;
+            const cols = Math.floor(containerWidth / 76);
+            
+            console.log('Grid Container Width:', containerWidth, 'Cols:', cols, 'Density:', config.density);
+
+            function handleResize() {
+                console.log('Window resized - will recalculate grid');
+            }
+
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    if (!activeCell) {
+                        const key = Date.now();
+                        const randIdx = Math.floor(Math.random() * PATTERNS.length);
+                        
+                        setActiveCell({
+                            id: key,
+                            value: PATTERNS[randIdx],
+                            createdAt: Date.now(),
+                            lifetime: 600
+                        });
+
+                        setTimeout(() => {
+                            if (!activeCell) {
+                                setActiveCell(null);
+                            }
+                        }, config.rotationSpeed / 2);
+                    }
+                }, config.rotationSpeed);
+
+                return () => clearInterval(interval);
+            }, [config, activeCell]);
+
+            const gridData = useMemo(() => {
+                const cells = [];
+                for (let i = 0; i < Math.min(config.density, cols * 5); i++) {
+                    cells.push({
+                        id: i,
+                        value: Math.random() > 0.4 ? PATTERNS[Math.floor(Math.random() * PATTERNS.length)] : ' ',
+                        x: i % cols || 0,
+                        y: Math.floor(i / cols) || 0,
+                        scale: 0.8 + Math.random() * 0.2,
+                        delay: Math.random() * 1.5
+                    });
+                }
+                return cells;
+            }, [config.density, cols]);
+
+            useEffect(() => {
+                const updatePosition = setInterval(() => {
+                    if (!activeCell) {
+                        gridData.forEach((cell, i) => {
+                            cell.x = (cell.x % Math.max(2, cols + 1) + 1) % (Math.ceil(gridData.length / 5) || 1);
+                            cell.y = (Math.floor(i / 5) + 1 % Math.max(2, Math.ceil(gridData.length / cols)));
+                            cell.scale = 1;
+                        });
+                    }
+                }, 200);
+
+                return () => clearInterval(updatePosition);
+            }, [gridData, activeCell, cols]);
+
+            console.log('App Component Mounted - Config:', config);
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    {/* Header */}
+                    <header className="sticky top-0 z-50 border-b border-white/10 bg-black/90 backdrop-blur-sm px-6 py-4">
+                        <div className="max-w-7xl mx-auto flex justify-between items-center">
+                            <h1 className="text-xl md:text-2xl font-bold mono-font tracking-wider text-white">
+                                NEXUS<span className="text-cyan-400">.LOGIC</span>
+                            </h1>
+                            <div className="flex gap-4 text-xs text-gray-500">
+                                <span className={`mono-font ${activeCell ? 'text-green-400' : 'text-yellow-500'}`}>ACTIVE: {config.rotationSpeed}ms</span>
+                                <span>ENTITIES: {Math.floor(config.density)}</span>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Pattern View */}
+                    <main className="flex-1 relative overflow-hidden p-6 md:p-8" id="main-container">
+                        <div className="max-w-7xl mx-auto w-full" ref={(el) => {
+                            if (el) {
+                                const gridEl = el.querySelector('.grid-pattern');
+                                if (gridEl) {
+                                    gridEl.style.minWidth = el.clientWidth + 'px';
+                                }
+                            }
+                        }}>
+                            {/* Grid Background */}
+                            <div className="absolute inset-0" ref={(el) => {
+                                if (el) {
+                                    setTimeout(() => {
+                                        const mainEl = document.getElementById('main-container');
+                                        const gridEl = el.parentNode;
+                                        if (mainEl && gridEl) {
+                                            gridEl.style.minWidth = mainEl.clientWidth + 'px';
+                                            gridEl.style.minHeight = (mainEl.clientHeight - 120) + 'px';
+                                        }
+                                    }, 500);
+                                }
+                            }} id="grid-container" className="opacity-50">
+                                <div className="relative bg-black/30 border border-white/5 backdrop-blur-sm p-4" style={{ 
+                                    display: 'grid',
+                                    gridTemplateColumns: `repeat(${cols}, 1fr)`,
+                                    width: `${(containerWidth / 76 * 76).toFixed(0)}px` || '384px'
+                                }} className="grid-pattern">
+                                    {gridData.length > 0 ? gridData.map((cell, i) => (
+                                        <div 
+                                            key={cell.id} 
+                                            className="flex items-center justify-center relative"
+                                                    className={`w-full h-full flex items-center justify-center rounded-lg ${activeCell ? '' : 'opacity-30'}`}
+                                                >
+                                                    <div className="w-full h-full flex items-center justify-center" style={{ 
+                                                        backgroundColor: activeCell ? '#06b6d4' : (cell.value === '▓' || cell.value === '●' ? '#6366f1' : '#a855f7'),
+                                                    }}>
+                                                        <span className="mono-font text-xl" style={{ fontSize: '20px' }}>{cell.value}</span>
+                                                    </div>
+                                            )}
+                                        </div>
+                                    )) : (
+                                        <>
+                                            <div className="col-span-full row-span-full flex items-center justify-center">
+                                                <span className="mono-font text-gray-500 text-sm">Loading pattern grid...</span>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Active Cell Display */}
+                                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
+                                >
+                                    <div className="glass p-8 border-2">
+                                        <div className="text-center space-y-4">
+                                            <span className={`${activeCell ? 'text-[7rem] leading-none' : ''} font-bold text-cyan-400 ${activeCell === '◉' || activeCell === '●' ? 'text-[7rem]' : 'text-[6rem]'} mono-font`}>
+                                                {activeCell?.value || activeCell}
+                                            </span>
+                                            <p className="mono-font text-xs text-gray-500 uppercase tracking-widest">
+                                                Pattern Generation: {(activeCell?.value || '').toUpperCase()}
+                                            </p>
+                                        </div>
+                                    </div>
+                            )}
+                        </AnimatePresence>
+
+                        {/* Controls */}
+                        <div className="absolute bottom-8 left-1/2 -translate-x-1/2">
+                            <div className="glass p-6 max-w-lg border border-white/20">
+                                <h3 className="text-xs mono-font text-gray-500 uppercase tracking-wider mb-4">Control System Configuration</h3>
+                                
+                                {/* Density Control */}
+                                <div className="mb-4 last:mb-0">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-xs mono-font text-gray-400 uppercase tracking-wider">Entity Density</span>
+                                        <span className="mono-font bg-gray-800 px-2 rounded text-xs">{config.density}</span>
+                                    </div>
+                                    <input 
+                                        type="range" 
+                                        min="10" 
+                                        max="200" 
+                                        step="10"
+                                        value={config.density}
+                                        onChange={(e) => setConfig(prev => ({ ...prev, density: parseInt(e.target.value) }))}
+                                        className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                                    />
+                                </div>
+
+                                {/* Speed Control */}
+                                <div>
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-xs mono-font text-gray-400 uppercase tracking-wider">Processing Velocity</span>
+                                        <span className="mono-font bg-gray-800 px-2 rounded text-xs">{config.rotationSpeed}ms</span>
+                                    </div>
+                                    <input 
+                                        type="range" 
+                                        min="10" 
+                                        max="60" 
+                                        step="5"
+                                        value={config.rotationSpeed}
+                                        onChange={(e) => setConfig(prev => ({ ...prev, rotationSpeed: parseInt(e.target.value) }))}
+                                        className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-400"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="border-t border-white/10 py-3 text-center">
+                        <p className="text-[9px] mono-font text-gray-600 tracking-widest uppercase">
+                            Pattern Engine v2.0 — {config.rotationSpeed === 25 ? 'OPTIMAL VELOCITY' : config.rotationSpeed < 20 ? 'RAPID PROCESSING' : 'STANDARD MODE'}
+                        </p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const container = document.getElementById('root');
+        if (container) {
+            console.log('React App starting...');
+            const root = ReactDOM.createRoot(container);
+            root.render(<App />);
+            console.log('React App mounted!');
+        } else {
+            console.error('Root element not found! Check HTML structure.');
+        }
+    </script>
+</body>
+</html>
